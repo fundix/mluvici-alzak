@@ -452,6 +452,10 @@ prototyp; změnu a její důvod zapiš sem.
 - [scripts/convert_sounds.sh](../scripts/convert_sounds.sh) je převede do formátu podle plánu §5
   (MP3 mono, 16 kHz, 32 kbit/s CBR, bez metadat) do `sounds/16k/` a špičku srovná na −1 dBFS jako
   Normalize v Audacity (`--peak`, `--no-normalize`): hlášky se pak v hlasitosti liší o 3 dB místo 8 dB.
+- `--loud` je pro malý reproduktor Atom Echo, kde je zesílení už na 100 %: přidá horní propust 200 Hz,
+  kompresor a limiter na −3 dBFS. RMS hlášek stoupne z −17 až −20 dBFS na −13 až −15,5 dBFS,
+  tedy o 5–7 dB při stejné špičce (měřeno 21. 12. 2026). Poslech na Atom Echo týž den: o trochu
+  hlasitější, bez slyšitelného zkreslení. Výrazně víc dá jen jiný zesilovač a reproduktor.
 - [scripts/upload_sounds.sh](../scripts/upload_sounds.sh) je nahraje do Alzáka a nechá jim názvy a kategorie (spouštíš sám, token čte z konzole).
 - Převedené nahrávky mají 7–13 kB, celkem asi 100 kB. Testovací hláška M0 je `take_092502` ([main/assets/](main/assets/), MP3 a WAV 16 kHz, bez normalizace).
 
