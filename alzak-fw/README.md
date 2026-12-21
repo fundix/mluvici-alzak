@@ -481,6 +481,17 @@ prototyp; změnu a její důvod zapiš sem.
 | `HTTPD_MAX_REQ_HDR_LEN` | 1024 B | Hlavička `Authorization` s tokenem |
 | `LITTLEFS_USE_MTIME` | vypnuto | Čas změny nikdo nepoužívá; kratší úklid metadat při nahrávání |
 
+## Reproduktor
+
+Místo původního měniče použij krabicový reproduktor **2 W, 8 Ω, 20 × 30 × 6,8 mm**
+([LaskaKit](https://www.laskakit.cz/reproduktor-2w-8-20x30x6-8mm/)). Připojuje se dvěma vodiči na
+výstup zesilovače, na desce Hydro na plošky Spk+/Spk−. Výstup je můstkový: žádný vodič nesmí na GND.
+Po výměně začni poslech na `vol 10`. Vyzkoušeno s Atom Echo: hraje dobře a hlasitost nejspíš stačí.
+
+Do hlavy se upevní vytištěným držákem 04B nebo 04C, viz
+[models/README.md](../models/README.md#wired-speaker-assembly). Vyzkoušené jsou oba, 04C zní nepatrně
+hlouběji. Atom Echo je pak mimo hlavu.
+
 ## Zvuky
 
 - `sounds/` obsahuje originální nahrávky z ElevenLabs (MP3 44,1 kHz, asi 190 kbit/s).
