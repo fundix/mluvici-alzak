@@ -31,14 +31,14 @@ bool board_check_hardware(void)
         ESP_LOGW(TAG, "cannot read flash size: %s", esp_err_to_name(err));
     }
 
-    ESP_LOGI(TAG, "chip %s rev v%d.%d, %d cores, flash %" PRIu32 " KiB",
-             chip.model == CHIP_ESP32 ? "ESP32" : "unknown",
+    ESP_LOGI(TAG, "board %s: chip %s rev v%d.%d, %d cores, flash %" PRIu32 " KiB", BOARD_NAME,
+             chip.model == CHIP_ESP32 ? "ESP32" : (chip.model == CHIP_ESP32C3 ? "ESP32-C3" : "unknown"),
              chip.revision / 100, chip.revision % 100, chip.cores, flash_bytes / 1024);
 
-    bool ok = chip.model == CHIP_ESP32 && err == ESP_OK && flash_bytes == BOARD_EXPECTED_FLASH_BYTES;
+    bool ok = chip.model == BOARD_CHIP_MODEL && err == ESP_OK && flash_bytes == BOARD_EXPECTED_FLASH_BYTES;
     if (!ok) {
-        ESP_LOGW(TAG, "hardware differs from the Atom Echo C008-C (ESP32, 4 MB flash): "
-                      "check the pinout before connecting audio");
+        ESP_LOGW(TAG, "hardware differs from %s with 4 MB flash: check the pinout before connecting audio",
+                 BOARD_NAME);
     }
     return ok;
 }
@@ -115,7 +115,7 @@ esp_err_t board_button_start(board_button_cb_t cb, void *ctx)
     const gpio_config_t io = {
         .pin_bit_mask = 1ULL << BOARD_BUTTON_GPIO,
         .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_DISABLE, /* GPIO 39 has no internal pulls */
+        .pull_up_en = BOARD_BUTTON_PULLUP ? GPIO_PULLUP_ENABLE : GPIO_PULLUP_DISABLE,
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
         .intr_type = GPIO_INTR_DISABLE,
     };

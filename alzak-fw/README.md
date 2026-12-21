@@ -426,6 +426,40 @@ ALZAK_TEST_TIMEOUT=900 scripts/qemu_unit_tests.sh
 - Při opakovaných pokusech o připojení může telefon na přístupovém bodu krátce vypadnout
   (rádio skenuje jiné kanály).
 
+## Deska Hydro (ESP32-C3)
+
+Varianta pro poslech s hlasitějším zesilovačem MAX98357A a reproduktorem z desky Hydro
+(ESP32-C3-MINI-1-N4, 4 MB flash). Stejný firmware, jiná volba `ALZAK_BOARD` a cíl `esp32c3`.
+Piny jsou v [board.h](components/board/include/board.h): I²S BCLK GPIO 10, LRCLK GPIO 8, DIN GPIO 21,
+tlačítko BOOT na GPIO 9. GPIO 21 je zároveň TX portu UART0, proto konzole i log běží přes
+USB Serial/JTAG (konektor USB-C na desce, port `/dev/cu.usbmodem*`).
+
+```bash
+idf.py -B build-c3 -D SDKCONFIG=build-c3/sdkconfig -D IDF_TARGET=esp32c3 -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.hydro_c3" build
+```
+
+```bash
+idf.py -B build-c3 -p /dev/cu.usbmodem<port> flash monitor
+```
+
+- **Jen vývojový kus:** deska, která prošla výrobním provisioningem Hydro (Secure Boot), nepodepsaný
+  firmware Alzáka nespustí. Nepoužívat desku s vypálenými eFuses a nic na ní nevypalovat.
+- Po nahrání má deska prázdné úložiště a Wi-Fi: postup jako u Atomu, viz *První nastavení Wi-Fi*.
+  Skriptům (`upload_sounds.sh`, `m1_board_test.sh`) zadej port přes `-p`, výchozí hledají jen
+  `/dev/cu.usbserial-*`.
+- **Bez Bluetooth:** overlay `sdkconfig.bt_hid` je jen pro ESP32.
+- **MP3 dekoduje Helix** (pevná řádová čárka, `chmorgan/esp-libhelix-mp3` 1.0.3 jen pro esp32c3,
+  vlastní zámek `dependencies.lock.esp32c3`). C3 nemá FPU: minimp3 potřeboval asi 30 ms na každý
+  36ms rámec a s Wi-Fi hlášky zaškobrtávaly (3 výpadky z 10). Helix dává stejné vzorky jako ffmpeg
+  (SNR 82 dB). Atom dál používá minimp3. Licence Helixu: RPSL/RCSL, do repa se nevkládá.
+- Velikost (21. 12. 2026): aplikace 1 178 KiB, v OTA slotu 1 536 KiB zbývá 23 %.
+- **Na desce 21. 12. 2026:** boot, konzole přes USB, `wifi-set -p`, Wi-Fi, nahrání 11 hlášek a
+  `loop 20` s MP3 a připojenou Wi-Fi: 0 výpadků, latence 3,2 ms, halda stabilní (106 KB volných).
+  Poslech s Helixem a krabicovým reproduktorem: hraje čistě, bez zaškobrtávání. `loop 100` chybí.
+- **Hlasitost:** zesilovač má zesílení jen 6 dB (R17 = 0 Ω spojuje GAIN_SLOT s VDD 5 V). Odpájení
+  R17 dá 9 dB, spojení pinu 2 s GND 12 dB. Původní SMD měnič zní na řeč špatně; krabicový
+  reproduktor na ploškách Spk+/Spk− hraje výrazně lépe. Při prvním poslechu začni na `vol 10`.
+
 ## Nastavení
 
 `idf.py menuconfig` → *Alzak audio*, *Alzak board*, *Alzak web*. Hodnoty jsou návrhy pro první
@@ -440,7 +474,8 @@ prototyp; změnu a její důvod zapiš sem.
 | `ALZAK_AUDIO_DMA_DESC_NUM` × `_FRAME_NUM` | 6 × 240 snímků (90 ms) | Rezerva proti výpadkům; Stop doznívá nejvýš asi 110 ms |
 | `ALZAK_AUDIO_TASK_PRIORITY` / `_CORE` | 19 / jádro 1 | Pod úlohou Wi-Fi (23), Wi-Fi běží na jádře 0. Doladit měřením pod zátěží Wi-Fi |
 | `ALZAK_AUDIO_TASK_STACK` | 24 KiB | minimp3 potřebuje asi 16 KiB; naměřená rezerva 7 KiB |
-| `ALZAK_BUTTON_ACTIVE_LOW` | ano | Tlačítko spíná GPIO 39 k zemi |
+| `ALZAK_BOARD` | Atom Echo (cíl esp32), Hydro (cíl esp32c3) | Piny a kontrola čipu v `board.h`; viz *Deska Hydro (ESP32-C3)* |
+| `ALZAK_BUTTON_ACTIVE_LOW` | ano | Tlačítko spíná GPIO 39 (Atom) nebo GPIO 9 (Hydro) k zemi |
 | `ALZAK_BUTTON_LONG_PRESS_MS` | 8000 ms | Plán M1: servisní režim |
 | `ALZAK_WEB_TASK_STACK` | 8 KiB (v `sdkconfig.defaults`) | Kontrola MP3 potřebuje 1,4 KiB, webová vrstva v QEMU 2,8 KiB. Ověřit podle logu po nahrání |
 | `HTTPD_MAX_REQ_HDR_LEN` | 1024 B | Hlavička `Authorization` s tokenem |

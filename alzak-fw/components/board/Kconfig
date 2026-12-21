@@ -1,11 +1,32 @@
 menu "Alzak board"
 
+    choice ALZAK_BOARD
+        prompt "Board"
+        default ALZAK_BOARD_HYDRO_C3 if IDF_TARGET_ESP32C3
+        default ALZAK_BOARD_ATOM_ECHO
+        help
+            Selects the pinout in board.h. Each board has its own target,
+            see README, section "Deska Hydro (ESP32-C3)".
+
+        config ALZAK_BOARD_ATOM_ECHO
+            bool "M5Stack Atom Echo C008-C (ESP32, NS4168)"
+            depends on IDF_TARGET_ESP32
+
+        config ALZAK_BOARD_HYDRO_C3
+            bool "Hydro test board (ESP32-C3-MINI-1, MAX98357A)"
+            depends on IDF_TARGET_ESP32C3
+            help
+                Louder amplifier and speaker for listening tests. I2S on
+                GPIO 10 (BCLK), 8 (LRCLK) and 21 (DIN). GPIO 21 is also UART0
+                TX, so the console runs on the USB Serial/JTAG port.
+    endchoice
+
     config ALZAK_BUTTON_ACTIVE_LOW
-        bool "User button pulls GPIO 39 low when pressed"
+        bool "User button pulls its GPIO low when pressed"
         default y
         help
-            The Atom Echo button connects GPIO 39 to ground and has an external
-            pull-up. GPIO 39 is input-only and has no internal pull resistors.
+            Atom Echo: GPIO 39 to ground with an external pull-up (GPIO 39 is
+            input-only and has no internal pulls). Hydro: BOOT button on GPIO 9.
 
     config ALZAK_BUTTON_LONG_PRESS_MS
         int "Hold time that opens the service mode (ms)"

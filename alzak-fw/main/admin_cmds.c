@@ -131,6 +131,11 @@ bool admin_read_hidden_line(char *buf, size_t size)
             continue;
         }
         if (c == '\r' || c == '\n') {
+            if (len == 0) {
+                /* The USB Serial/JTAG console leaves the LF of the command line's CR LF in stdin:
+                 * skip line ends before the first character instead of taking an empty password. */
+                continue;
+            }
             buf[len] = '\0';
             return true;
         }

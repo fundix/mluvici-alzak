@@ -1,0 +1,9 @@
+# Pinned registry dependencies of the audio component (owned by the integration owner).
+dependencies:
+  # Fixed-point MP3 decoder for the ESP32-C3, which has no FPU: minimp3 decodes in float and
+  # needs about 30 ms of the 36 ms a frame lasts there, so Wi-Fi activity caused dropouts
+  # (Hydro board, 2026-12-21). The ESP32 keeps minimp3.
+  chmorgan/esp-libhelix-mp3:
+    version: "==1.0.3"
+    rules:
+      - if: "target == esp32c3"

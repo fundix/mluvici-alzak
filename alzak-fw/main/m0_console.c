@@ -213,8 +213,14 @@ void m0_console_start(void)
     repl_cfg.prompt = "alzak>";
     repl_cfg.task_stack_size = 6144;
     repl_cfg.max_cmdline_length = 128;
+#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
+    /* Hydro board: GPIO 21 (UART0 TX) drives the amplifier, the console is on the USB port */
+    esp_console_dev_usb_serial_jtag_config_t usb_cfg = ESP_CONSOLE_DEV_USB_SERIAL_JTAG_CONFIG_DEFAULT();
+    esp_err_t err = esp_console_new_repl_usb_serial_jtag(&usb_cfg, &repl_cfg, &repl);
+#else
     esp_console_dev_uart_config_t uart_cfg = ESP_CONSOLE_DEV_UART_CONFIG_DEFAULT();
     esp_err_t err = esp_console_new_repl_uart(&uart_cfg, &repl_cfg, &repl);
+#endif
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "console unavailable: %s", esp_err_to_name(err));
         return;

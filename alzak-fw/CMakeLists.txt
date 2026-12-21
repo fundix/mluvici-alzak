@@ -8,6 +8,11 @@ include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/idf_pin.cmake)
 
 idf_build_set_property(MINIMAL_BUILD ON)
+# The Hydro board (esp32c3) adds the Helix MP3 decoder: it keeps its own lock, so building one
+# target never rewrites the lock of the other.
+if(IDF_TARGET STREQUAL "esp32c3")
+    idf_build_set_property(DEPENDENCIES_LOCK "${CMAKE_CURRENT_LIST_DIR}/dependencies.lock.esp32c3")
+endif()
 project(alzak)
 
 # Real devices accept signed updates only; the unsigned switch is for the unit test app.

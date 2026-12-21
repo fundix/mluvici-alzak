@@ -5,11 +5,25 @@
 #include <stdlib.h>
 #include <string.h>
 #include "audio_sink.h"
+#include "sdkconfig.h"
 
+/*
+ * Frame decoder: minimp3 (float) on the ESP32, Helix (fixed point) on the ESP32-C3. The C3 has
+ * no FPU; minimp3 needed about 30 ms of every 36 ms frame there and Wi-Fi activity then caused
+ * dropouts. Everything around the decoder (window, ID3 tags, junk, limits) is shared.
+ */
+#if CONFIG_IDF_TARGET_ESP32C3
+#define MP3_USE_HELIX 1
+#include "mp3dec.h"
+#define MP3_MAX_SAMPLES_PER_FRAME (1152 * 2)
+#else
+#define MP3_USE_HELIX 0
 #define MINIMP3_ONLY_MP3
 #define MINIMP3_NO_SIMD
 #define MINIMP3_IMPLEMENTATION
 #include "minimp3.h"
+#define MP3_MAX_SAMPLES_PER_FRAME MINIMP3_MAX_SAMPLES_PER_FRAME
+#endif
 
 /* Frames in a row that yield no audio before the stream counts as corrupt. */
 #define MP3_MAX_EMPTY_FRAMES 32
@@ -27,15 +41,27 @@
 
 #define ID3V2_HEADER_LEN 10
 
+/* What the decoder found at the decode position; hz == 0: no frame, skip frame_bytes of junk. */
+typedef struct {
+    int frame_bytes;
+    int hz;
+    int channels;
+    int layer;
+} frame_info_t;
+
 struct audio_mp3_reader {
+#if MP3_USE_HELIX
+    HMP3Decoder dec; /* created per clip, so no bit reservoir or overlap leaks into the next one */
+#else
     mp3dec_t dec;
+#endif
     const uint8_t *buf;          /* memory mode: the clip; stream mode: window */
     size_t len;                  /* bytes valid in buf */
     size_t pos;                  /* next byte to decode */
     audio_stream_read_fn read;   /* NULL in memory mode */
     void *read_ctx;
     bool eof;                    /* no bytes beyond buf[len]; always true in memory mode */
-    int16_t pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
+    int16_t pcm[MP3_MAX_SAMPLES_PER_FRAME];
     size_t pcm_len;
     size_t pcm_pos;
     esp_err_t error;
@@ -49,8 +75,81 @@ audio_mp3_reader_t *audio_mp3_reader_create(void)
 
 void audio_mp3_reader_destroy(audio_mp3_reader_t *reader)
 {
+#if MP3_USE_HELIX
+    if (reader != NULL && reader->dec != NULL) {
+        MP3FreeDecoder(reader->dec);
+    }
+#endif
     free(reader);
 }
+
+/* Resets the decoder for a new clip. False when Helix cannot allocate its state. */
+static bool dec_reset(audio_mp3_reader_t *r)
+{
+#if MP3_USE_HELIX
+    if (r->dec != NULL) {
+        MP3FreeDecoder(r->dec);
+    }
+    r->dec = MP3InitDecoder();
+    return r->dec != NULL;
+#else
+    mp3dec_init(&r->dec);
+    return true;
+#endif
+}
+
+#if MP3_USE_HELIX
+/* One frame with Helix, reported like minimp3 does. Returns samples per channel. */
+static int dec_frame(audio_mp3_reader_t *r, const uint8_t *buf, int len, int16_t *pcm, frame_info_t *info)
+{
+    unsigned char *in = (unsigned char *)buf; /* Helix does not write to the input */
+    const int sync = MP3FindSyncWord(in, len);
+    if (sync != 0) {
+        info->frame_bytes = sync < 0 ? len : sync; /* junk up to the next sync word */
+        return 0;
+    }
+    MP3FrameInfo fi;
+    if (MP3GetNextFrameInfo(r->dec, &fi, in) != ERR_MP3_NONE) {
+        info->frame_bytes = 1; /* a sync word without a valid header */
+        return 0;
+    }
+    info->hz = fi.samprate;
+    info->channels = fi.nChans;
+    info->layer = fi.layer;
+    if (fi.layer != 3) {
+        info->frame_bytes = 1;
+        return 0; /* the caller reports ESP_ERR_NOT_SUPPORTED */
+    }
+    int left = len;
+    const int err = MP3Decode(r->dec, &in, &left, pcm, 0);
+    const int used = len - left;
+    if (err == ERR_MP3_INDATA_UNDERFLOW) {
+        *info = (frame_info_t){0}; /* cut-off last frame: no further frame */
+        return 0;
+    }
+    info->frame_bytes = used > 0 ? used : 1;
+    if (err == ERR_MP3_MAINDATA_UNDERFLOW) {
+        return 0; /* bit reservoir still filling: a frame without audio, like minimp3 */
+    }
+    if (err != ERR_MP3_NONE) {
+        info->hz = 0; /* corrupt frame: skipped as junk */
+        return 0;
+    }
+    MP3GetLastFrameInfo(r->dec, &fi);
+    return fi.nChans > 0 ? fi.outputSamps / fi.nChans : 0;
+}
+#else
+static int dec_frame(audio_mp3_reader_t *r, const uint8_t *buf, int len, int16_t *pcm, frame_info_t *info)
+{
+    mp3dec_frame_info_t mi = {0}; /* minimp3 sets only frame_bytes when it finds no frame */
+    const int samples = mp3dec_decode_frame(&r->dec, buf, len, pcm, &mi);
+    info->frame_bytes = mi.frame_bytes;
+    info->hz = mi.hz;
+    info->channels = mi.channels;
+    info->layer = mi.layer;
+    return samples;
+}
+#endif
 
 /* Full length of an ID3v2 tag starting at buf (needs ID3V2_HEADER_LEN bytes), 0 if there is none. */
 static size_t id3v2_length(const uint8_t *buf, size_t len)
@@ -156,9 +255,9 @@ static int decode_next(audio_mp3_reader_t *r)
         if (avail == 0) {
             return 0;
         }
-        mp3dec_frame_info_t info = {0}; /* minimp3 sets only frame_bytes when it finds no frame */
+        frame_info_t info = {0};
         const int chunk = avail > INT_MAX ? INT_MAX : (int)avail;
-        const int samples = mp3dec_decode_frame(&r->dec, r->buf + r->pos, chunk, r->pcm, &info);
+        const int samples = dec_frame(r, r->buf + r->pos, chunk, r->pcm, &info);
         if (info.hz == 0) {
             if (r->eof && info.frame_bytes <= 0) {
                 return 0; /* no further frame */
@@ -193,10 +292,13 @@ static int decode_next(audio_mp3_reader_t *r)
 /* Common part of both opens: skips ID3v2 tags and decodes the first frame. */
 static esp_err_t start(audio_mp3_reader_t *r)
 {
-    mp3dec_init(&r->dec);
     r->pcm_len = 0;
     r->pcm_pos = 0;
     r->error = ESP_OK;
+    if (!dec_reset(r)) {
+        r->error = ESP_ERR_NO_MEM;
+        return r->error;
+    }
 
     for (;;) {
         if (!refill(r)) {
