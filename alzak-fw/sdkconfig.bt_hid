@@ -1,0 +1,65 @@
+# Bluetooth controls (plan M2a): defaults overlay on top of sdkconfig.defaults.
+# Build the variant in its own directory so the default build stays without Bluetooth:
+#   idf.py -B build-bt -D SDKCONFIG=build-bt/sdkconfig \
+#          -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bt_hid" build
+# Sizes of each variant: README, section "M2a: Bluetooth".
+
+# BLE only on the NimBLE host (2026-12-20): the Shelly BLU Button1 and the Bluetooth 5 keypad
+# are BLE devices. NimBLE replaced Bluedroid to leave room in the 1536 KiB app slot for signed
+# updates (M3); Classic Bluetooth keypads are not supported (they did not fit with Bluedroid
+# either: Classic + BLE was 30 368 B over the slot).
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BTDM_CTRL_MODE_BLE_ONLY=y
+
+# Roles: listen for the button (observer) and connect to the keypad (central). No advertising.
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=y
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=n
+# The HID host of esp_hid (esp_hidh) is built for NimBLE only with BT_NIMBLE_HID_SERVICE, and
+# ESP-IDF offers that option only with the GATT server, which needs the peripheral role. The
+# firmware never advertises; without them CONFIG_ALZAK_BT_HID would be off (CMake stops then).
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_GATT_SERVER=y
+CONFIG_BT_NIMBLE_HID_SERVICE=y
+CONFIG_BT_NIMBLE_BAS_SERVICE=n
+CONFIG_BT_NIMBLE_DIS_SERVICE=n
+
+# Pairing: Secure Connections, bonds kept in NVS (at most 3), a keypad that lost its bond
+# pairs again without a manual delete
+CONFIG_BT_NIMBLE_SECURITY_ENABLE=y
+CONFIG_BT_NIMBLE_SM_SC=y
+CONFIG_BT_NIMBLE_NVS_PERSIST=y
+CONFIG_BT_NIMBLE_MAX_BONDS=3
+CONFIG_BT_NIMBLE_HANDLE_REPEAT_PAIRING_DELETION=y
+
+# One keypad: one connection
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BTDM_CTRL_BLE_MAX_CONN=1
+
+# RAM (2026-12-20): the default NimBLE buffers (about 19.5 kB) left 44.6 kB free, 5 kB less
+# than the reduced Bluedroid. One keypad sends small reports and the HID host keeps one GATT
+# request open at a time. MSYS_1 (12 x 256 B) and the 8 discardable event buffers for
+# advertising reports (the button) keep their defaults.
+CONFIG_BT_NIMBLE_MSYS_2_BLOCK_COUNT=8
+CONFIG_BT_NIMBLE_TRANSPORT_ACL_FROM_LL_COUNT=8
+CONFIG_BT_NIMBLE_TRANSPORT_EVT_COUNT=12
+
+# Button listening: the controller drops identical packets by address and data, so the repeats
+# of one press stay out while a new press (new packet id) gets through. The default, by address
+# only, would drop every press after the first. The list is cleared every 60 s.
+CONFIG_BTDM_SCAN_DUPL_TYPE_DATA_DEVICE=y
+CONFIG_BTDM_SCAN_DUPL_CACHE_REFRESH_PERIOD=60
+
+# RAM: smaller controller buffers. A press that falls out of the 50-entry duplicate list is
+# still dropped by its packet id.
+CONFIG_BTDM_SCAN_DUPL_CACHE_SIZE=50
+CONFIG_BTDM_BLE_ADV_REPORT_FLOW_CTRL_NUM=50
+
+# NimBLE logs: warnings and errors only
+CONFIG_BT_NIMBLE_LOG_LEVEL_WARNING=y
+# IRAM: Wi-Fi + Bluetooth leave little of it; this moves Wi-Fi hot paths to flash
+# (slower Wi-Fi, enough for the API and MP3 uploads; check the upload time on the board)
+CONFIG_ESP_WIFI_IRAM_OPT=n
+
+CONFIG_ALZAK_BT_HID=y

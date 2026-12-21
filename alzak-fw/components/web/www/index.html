@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Mluvící Alzák</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+<script src="/admin.js" defer></script>
+<script src="/library.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <h1>Mluvící Alzák</h1>
+  <span id="conn" class="conn"></span>
+  <button id="logout" type="button" class="link" hidden>Odhlásit</button>
+</header>
+
+<main>
+<noscript><p class="msg err">Ovládání potřebuje zapnutý JavaScript.</p></noscript>
+
+<section id="login" class="card narrow" aria-labelledby="login-h" hidden>
+  <h2 id="login-h">Přihlášení</h2>
+  <form id="login-form">
+    <label for="token">Přístupový token</label>
+    <input id="token" name="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" required>
+    <label class="check"><input id="remember" type="checkbox"> Zapamatovat na tomto zařízení</label>
+    <button type="submit" class="primary">Přihlásit</button>
+    <p id="login-msg" class="msg" role="alert"></p>
+  </form>
+  <p class="hint">Token pro přehrávání nebo pro správu dostanete od správce Alzáka.
+    Na sdíleném počítači token nezapamatujte a po práci se odhlaste.</p>
+</section>
+
+<div id="app" hidden>
+  <p id="offline" class="banner" role="alert" hidden>Alzák neodpovídá. Zkouším to znovu…</p>
+
+  <section class="bar" aria-label="Přehrávání">
+    <p id="now" class="now">…</p>
+    <div class="bar-buttons">
+      <button id="stop" type="button" class="stop">Stop</button>
+      <button id="mute" type="button" class="mute" aria-pressed="false">Ztlumit</button>
+    </div>
+  </section>
+  <p id="msg" class="msg" role="status" aria-live="polite"></p>
+
+  <section class="card" aria-labelledby="sounds-h">
+    <div class="head">
+      <h2 id="sounds-h">Hlášky</h2>
+      <button id="random-all" type="button" class="secondary">Náhodně ze všech</button>
+    </div>
+    <div id="groups"></div>
+    <p id="empty" class="hint" hidden></p>
+  </section>
+
+  <section class="card" aria-labelledby="vol-h">
+    <h2 id="vol-h">Hlasitost</h2>
+    <div class="volume">
+      <input id="volume" type="range" min="0" max="100" step="1" value="0" aria-labelledby="vol-h">
+      <output id="vol-out" for="volume">–</output>
+    </div>
+    <p class="hint">Uloží se po puštění posuvníku.</p>
+  </section>
+
+  <section class="card" aria-labelledby="info-h">
+    <h2 id="info-h">Stav zařízení</h2>
+    <dl class="info">
+      <dt>Firmware</dt><dd id="i-version">–</dd>
+      <dt>Volné místo</dt><dd id="i-storage">–</dd>
+      <dt>Wi-Fi</dt><dd id="i-wifi">–</dd>
+      <dt>Bluetooth</dt><dd id="i-bt">–</dd>
+      <dt>Paměť</dt><dd id="i-heap">–</dd>
+      <dt>V provozu</dt><dd id="i-uptime">–</dd>
+    </dl>
+  </section>
+
+  <section id="admin" class="card" aria-labelledby="admin-h" hidden>
+    <h2 id="admin-h">Správa hlášek</h2>
+    <form id="up-form" novalidate>
+      <label for="up-file">Soubor MP3</label>
+      <input id="up-file" type="file" accept=".mp3,audio/mpeg">
+      <p id="up-info" class="hint" aria-live="polite"></p>
+      <audio id="up-preview" controls preload="metadata" hidden></audio>
+
+      <label for="up-id">ID</label>
+      <input id="up-id" type="text" maxlength="48" autocapitalize="off" autocomplete="off" spellcheck="false" aria-describedby="up-id-help up-id-err">
+      <p id="up-id-help" class="hint">Malá písmena bez diakritiky, číslice, _ a -. Doplní se z názvu souboru.</p>
+      <p id="up-id-err" class="field-err" aria-live="polite"></p>
+
+      <label for="up-title">Popisek</label>
+      <input id="up-title" type="text" maxlength="64" autocomplete="off" placeholder="Např. A máš na to tiket?" aria-describedby="up-title-err">
+      <p id="up-title-err" class="field-err" aria-live="polite"></p>
+
+      <label for="up-cat">Kategorie</label>
+      <input id="up-cat" type="text" list="cats" maxlength="32" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="default" aria-describedby="up-cat-err">
+      <datalist id="cats"></datalist>
+      <p id="up-cat-err" class="field-err" aria-live="polite"></p>
+
+      <progress id="up-progress" max="1" value="0" hidden></progress>
+      <button id="up-submit" type="submit" class="primary">Nahrát</button>
+      <p id="up-msg" class="msg" role="status" aria-live="polite"></p>
+    </form>
+
+    <details id="fmt-help">
+      <summary>Jaký formát Alzák přijme?</summary>
+      <p>Jen MP3 mono, 16 kHz, 32 kbit/s CBR. Jiný soubor zařízení odmítne. Převod třeba na Macu:</p>
+      <pre><code>ffmpeg -i vstup.wav -ac 1 -ar 16000 -c:a libmp3lame -b:a 32k -map_metadata -1 tiket.mp3</code></pre>
+      <p>Když dojde místo, smažte hlášku, kterou už nepotřebujete. Volné místo je v části Stav zařízení.</p>
+    </details>
+
+    <h3>Nahrané hlášky</h3>
+    <p class="hint">Tlačítkem Upravit změníte ID, popisek nebo kategorii bez nového nahrávání.</p>
+    <p id="lib-msg" class="msg" role="status" aria-live="polite"></p>
+    <ul id="lib" class="lib"></ul>
+
+    <h3 id="btn-h">Tlačítko Bluetooth</h3>
+    <p id="btn-info" class="hint" aria-live="polite">–</p>
+    <form id="btn-form" novalidate aria-labelledby="btn-h" hidden>
+      <label for="btn-press">Jeden stisk</label>
+      <select id="btn-press"></select>
+      <label for="btn-double">Dvojklik</label>
+      <select id="btn-double"></select>
+      <label for="btn-triple">Trojklik</label>
+      <select id="btn-triple"></select>
+      <label for="btn-long">Dlouhý stisk</label>
+      <select id="btn-long"></select>
+      <p class="hint">Změna platí hned pro další stisk. Hláška smazaná z knihovny zůstane přiřazená
+        jako chybějící a stisk pak nic nepřehraje.</p>
+      <button id="btn-submit" type="submit" class="primary">Uložit tlačítko</button>
+      <p id="btn-msg" class="msg" role="status" aria-live="polite"></p>
+    </form>
+
+    <h3 id="fw-h">Aktualizace firmwaru</h3>
+    <p id="fw-info" class="hint">–</p>
+    <form id="fw-form" novalidate aria-labelledby="fw-h">
+      <label for="fw-file">Podepsaný firmware (alzak-signed.bin)</label>
+      <input id="fw-file" type="file" accept=".bin,application/octet-stream">
+      <p class="hint">Během nahrávání Alzák nemluví, potom se restartuje. Když nová verze po startu
+        neprojde kontrolou, vrátí se sám k té dosavadní.</p>
+      <progress id="fw-progress" max="1" value="0" hidden></progress>
+      <button id="fw-submit" type="submit" class="primary">Nahrát firmware</button>
+      <p id="fw-msg" class="msg" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+</div>
+</main>
+
+<footer><a href="/setup">Nastavení Wi-Fi</a></footer>
+</body>
+</html>

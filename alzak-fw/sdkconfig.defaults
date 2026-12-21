@@ -1,0 +1,33 @@
+# M5Stack Atom Echo C008-C: ESP32-PICO-D4, 4 MB flash, no PSRAM
+CONFIG_IDF_TARGET="esp32"
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+
+# Two OTA app slots and LittleFS for sounds (plan §5), no factory app
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_OFFSET=0x8000
+
+# Network updates (plan M3): an updated image must confirm itself after start-up, otherwise the
+# bootloader returns to the previous one. Takes effect after one USB flash (new bootloader).
+# Signature checking: sdkconfig.ota_signed (needs the public key, see README).
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# Full CPU clock for MP3 decoding
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# 1 ms tick: button debounce and latency measurements
+CONFIG_FREERTOS_HZ=1000
+
+# HTTP server: Authorization header with a token (plan §6)
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+# HTTP task stack: the upload check walks MP3 headers in ~1.4 KiB (no decoder scratch);
+# the web layer peaked at ~2.8 KiB in QEMU. Check the logged margin after an upload on the board.
+CONFIG_ALZAK_WEB_TASK_STACK=8192
+
+# LittleFS: no modification times (nothing uses them); one metadata tag less per file
+# shortens the compaction that can stall reads during uploads.
+CONFIG_LITTLEFS_USE_MTIME=n
+
+# Speaker limit: no rattle up to 100 % full scale with speech on the desk
+# (board test 2026-12-19). Re-check in the closed head, see README.
+CONFIG_ALZAK_AUDIO_MAX_GAIN_PCT=100

@@ -1,0 +1,4 @@
+# Pinned registry dependencies of the web component (owned by the integration owner).
+dependencies:
+  # JSON for the REST API (cJSON is no longer part of ESP-IDF 6)
+  espressif/cjson: "==1.7.19~2"

@@ -1,0 +1,18 @@
+menu "Alzak firmware update"
+
+    config ALZAK_OTA_TEST_FAIL_SELFTEST
+        bool "Test image: fail the self-test after an update (rollback test, plan §8)"
+        default n
+        help
+            Builds an image that marks itself invalid when it starts after a network
+            update, so the bootloader returns to the previous firmware. For the
+            acceptance test only; see README. Never ship it.
+
+    config ALZAK_OTA_UNSIGNED_FOR_TESTS
+        bool "Accept unsigned updates (unit test app only)"
+        default n
+        help
+            Lets the unit test app run fw_update without a signing key. The firmware
+            build fails when this is set: real devices accept signed updates only.
+
+endmenu

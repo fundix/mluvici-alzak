@@ -1,0 +1,62 @@
+menu "Alzak audio"
+
+    config ALZAK_AUDIO_DEFAULT_VOLUME
+        int "Volume after first boot (percent of the calibrated maximum)"
+        range 0 100
+        default 25
+
+    config ALZAK_AUDIO_MAX_GAIN_PCT
+        int "Calibrated maximum (percent of digital full scale)"
+        range 5 100
+        default 50
+        help
+            Upper limit for the speaker. Find it with the console command
+            "maxgain" during the listening test in the closed head (rattle,
+            intelligibility), then set it here and record why in README.
+
+    config ALZAK_AUDIO_FADE_MS
+        int "Fade-in at clip start and fade-out at clip end (ms)"
+        range 1 50
+        default 10
+
+    config ALZAK_AUDIO_STOP_FADE_MS
+        int "Fade-out when playback is stopped (ms)"
+        range 1 50
+        default 8
+
+    config ALZAK_AUDIO_DMA_DESC_NUM
+        int "I2S DMA buffers"
+        range 2 16
+        default 6
+        help
+            With 240 frames per buffer, 6 buffers hold 90 ms of audio. More
+            buffers ride out longer CPU stalls but delay Stop.
+
+    config ALZAK_AUDIO_DMA_FRAME_NUM
+        int "Frames per I2S DMA buffer"
+        range 64 1023
+        default 240
+
+    config ALZAK_AUDIO_TASK_PRIORITY
+        int "Audio task priority"
+        range 1 24
+        default 19
+        help
+            Below the Wi-Fi task (23). Tune after measuring under Wi-Fi load.
+
+    config ALZAK_AUDIO_TASK_CORE
+        int "Audio task core"
+        range 0 1
+        default 1
+        help
+            Wi-Fi and lwIP run on core 0 by default.
+
+    config ALZAK_AUDIO_TASK_STACK
+        int "Audio task stack size (bytes)"
+        range 8192 65536
+        default 24576
+        help
+            minimp3 keeps about 16 KiB of scratch data on the stack while it
+            decodes a frame. Check "stats" for the measured reserve.
+
+endmenu

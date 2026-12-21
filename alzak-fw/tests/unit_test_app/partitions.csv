@@ -1,0 +1,7 @@
+# Same layout as the firmware (../../partitions.csv), so storage tests use a real LittleFS partition.
+# Name,   Type, SubType,  Offset,   Size
+nvs,      data, nvs,      0x9000,   0x5000
+otadata,  data, ota,      0xE000,   0x2000
+ota_0,    app,  ota_0,    0x10000,  0x180000
+ota_1,    app,  ota_1,    0x190000, 0x180000
+audio,    data, littlefs, 0x310000, 0xF0000

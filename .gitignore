@@ -1,0 +1,23 @@
+# Local secrets
+.env
+.env.local
+.env.*.local
+
+# ESP-IDF build output and generated config
+# (commit sdkconfig.defaults and dependencies.lock: they pin the build)
+build/
+build-*/
+sdkconfig
+sdkconfig.old
+managed_components/
+
+# Firmware signing keys and other secrets: keep outside the repo (plan M3)
+*.pem
+*.key
+*.p12
+secure_boot_signing_key*
+
+# macOS and editors
+.DS_Store
+.vscode/
+.cache/

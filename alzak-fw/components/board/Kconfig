@@ -1,0 +1,17 @@
+menu "Alzak board"
+
+    config ALZAK_BUTTON_ACTIVE_LOW
+        bool "User button pulls GPIO 39 low when pressed"
+        default y
+        help
+            The Atom Echo button connects GPIO 39 to ground and has an external
+            pull-up. GPIO 39 is input-only and has no internal pull resistors.
+
+    config ALZAK_BUTTON_LONG_PRESS_MS
+        int "Hold time that opens the service mode (ms)"
+        range 2000 30000
+        default 8000
+        help
+            Plan M1: holding the button for 8 s opens the service mode.
+
+endmenu

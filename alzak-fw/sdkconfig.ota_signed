@@ -1,0 +1,16 @@
+# Signed network updates (plan M3): defaults overlay, last in SDKCONFIG_DEFAULTS, e.g.
+#   idf.py -B build-bt -D SDKCONFIG=build-bt/sdkconfig \
+#          -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bt_hid;sdkconfig.ota_signed" build
+#
+# The firmware checks the ECDSA signature of every update against ota_verification_key.bin
+# (public key, may be in the repository). The private key stays outside the repository; sign
+# with scripts/ota_sign.sh. No eFuse and no hardware Secure Boot: USB flashing keeps working,
+# so a lost key costs one USB flash. ESP32 revision 1 supports the ECDSA (V1) scheme only.
+CONFIG_SECURE_SIGNED_APPS_NO_SECURE_BOOT=y
+CONFIG_SECURE_SIGNED_APPS_ECDSA_SCHEME=y
+CONFIG_SECURE_SIGNED_ON_UPDATE_NO_SECURE_BOOT=y
+# The bootloader does not check: images flashed over USB need no signature.
+CONFIG_SECURE_SIGNED_ON_BOOT_NO_SECURE_BOOT=n
+# Signed outside the build, so the private key never enters the build directory.
+CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=n
+CONFIG_SECURE_BOOT_VERIFICATION_KEY="ota_verification_key.bin"

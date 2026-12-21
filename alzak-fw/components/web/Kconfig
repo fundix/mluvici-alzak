@@ -1,0 +1,14 @@
+menu "Alzak web"
+
+    config ALZAK_WEB_TASK_STACK
+        int "HTTP server task stack (bytes)"
+        range 6144 32768
+        default 24576
+        help
+            The handlers themselves need about 4 KiB. PUT /sounds/{id} calls
+            storage_upload_commit() in this task, which runs the MP3 validator:
+            minimp3 decodes a frame with about 16 KiB of scratch on the stack.
+            The free stack is logged after each upload; lower this only after
+            measuring on the board, or when the validator runs in another task.
+
+endmenu

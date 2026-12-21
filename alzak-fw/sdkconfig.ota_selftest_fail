@@ -1,0 +1,5 @@
+# Rollback test image (plan §8, M3): last in SDKCONFIG_DEFAULTS. After a network update this image
+# fails its self-test on purpose, so the device must return to the previous firmware. Never ship it.
+#   idf.py -B build-rollback -D SDKCONFIG=build-rollback/sdkconfig \
+#     -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bt_hid;sdkconfig.ota_signed;sdkconfig.ota_selftest_fail" build
+CONFIG_ALZAK_OTA_TEST_FAIL_SELFTEST=y

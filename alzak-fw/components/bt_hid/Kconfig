@@ -1,0 +1,14 @@
+menu "Alzak Bluetooth keypad"
+
+    config ALZAK_BT_HID
+        bool "Bluetooth button and numeric keypad (BLE, plan M2a)"
+        depends on BT_ENABLED && BT_NIMBLE_ENABLED && BT_NIMBLE_ROLE_OBSERVER && BT_NIMBLE_ROLE_CENTRAL && BT_NIMBLE_HID_SERVICE
+        default n
+        help
+            Builds the BLE listener for a BTHome button and the HID host for a BLE
+            numeric keypad on the NimBLE host (BLE only; Classic Bluetooth keypads
+            are not supported). Turn it on together with the Bluetooth stack through
+            the defaults overlay sdkconfig.bt_hid (see README). Without it the image
+            carries no Bluetooth code and GET /status reports "bluetooth": "unavailable".
+
+endmenu

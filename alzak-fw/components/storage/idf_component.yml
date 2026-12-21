@@ -1,0 +1,4 @@
+# Pinned registry dependencies of the storage component (owned by the integration owner).
+dependencies:
+  # LittleFS for the sound library on the "audio" partition (plan §5)
+  joltwallet/littlefs: "==1.23.4"
