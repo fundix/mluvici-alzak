@@ -14,8 +14,9 @@ CONFIG_ESP_MAIN_TASK_STACK_SIZE=32768
 # Authorization header with a token (plan §6)
 CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
 
-# Same LittleFS options as the firmware
+# Same LittleFS and mDNS options as the firmware
 CONFIG_LITTLEFS_USE_MTIME=n
+CONFIG_MDNS_ENABLE_CONSOLE_CLI=n
 
 # fw_update tests write unsigned copies of this app into the other OTA slot (plan M3).
 # The firmware build refuses this switch: real devices accept signed updates only.

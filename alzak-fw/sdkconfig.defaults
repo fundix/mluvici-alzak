@@ -24,6 +24,11 @@ CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
 # the web layer peaked at ~2.8 KiB in QEMU. Check the logged margin after an upload on the board.
 CONFIG_ALZAK_WEB_TASK_STACK=8192
 
+# mDNS (alzak.local) on the LAN only: the setup page on the access point needs 192.168.4.1.
+# The library's own console commands are not used.
+CONFIG_MDNS_PREDEF_NETIF_AP=n
+CONFIG_MDNS_ENABLE_CONSOLE_CLI=n
+
 # LittleFS: no modification times (nothing uses them); one metadata tag less per file
 # shortens the compaction that can stall reads during uploads.
 CONFIG_LITTLEFS_USE_MTIME=n

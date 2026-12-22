@@ -18,8 +18,8 @@ druhy stisku, akce stisků jdou měnit i ve webu a na desce to funguje, podrobn�
 
 - ESP-IDF **v6.1.1**, nainstalované přes EIM. Projekt je na tuto verzi připnutý
   ([cmake/idf_pin.cmake](cmake/idf_pin.cmake)) a s jinou verzí se nesestaví.
-- Komponenty z registru jsou připnuté v `dependencies.lock`: `joltwallet/littlefs` 1.23.4 a
-  `espressif/cjson` 1.7.19~2 (cJSON už není součástí ESP-IDF 6). První sestavení je stáhne.
+- Komponenty z registru jsou připnuté v `dependencies.lock` a první sestavení je stáhne:
+  `joltwallet/littlefs` 1.23.4, `espressif/cjson` 1.7.19~2 a `espressif/mdns` 1.16.1.
 - Bez PlatformIO, Arduina a cloudu.
 
 ```bash
@@ -51,6 +51,11 @@ až po řádku `Returned from app_main()`.
    adresu v LAN. Při chybném heslu zůstane přístupový bod zapnutý, údaje můžeš opravit.
 4. Přístupový bod se vypne asi 2 minuty po úspěšném připojení.
 
+**Adresa v síti:** Alzák se v LAN hlásí přes mDNS jako `http://alzak.local/`, takže změna IP
+nevadí. Když je v síti Alzáků víc, další si vezme `alzak-2.local`; platné jméno ukáže příkaz
+`wifi` a stránka `/setup`. Funguje jen ve stejné síti (ne přes VPN nebo mezi oddělenými VLAN).
+Kde jméno nefunguje, použij IP z příkazu `wifi`. Na nastavovací síti platí jen `192.168.4.1`.
+
 Formulář na `/setup` přijme změnu jen od klienta připojeného k přístupovému bodu; z LAN
 stránka ukáže jen stav. Firmware se připojí jen k síti s WPA2 nebo novější, pokud má heslo.
 
@@ -63,20 +68,20 @@ o Wi-Fi smaže a restartuje zařízení do nastavení.
 - **Po zapnutí zařízení mlčí**, a to i po restartu (hlasitost a ztlumení se pamatují).
 - **Tlačítko:** krátký stisk přehraje náhodnou hlášku z knihovny, během přehrávání zastaví.
   Prázdná knihovna přehraje vestavěnou testovací hlášku. Podržení 8 s otevře servisní režim.
-- **Webové ovládání** na `http://<adresa>/` (mobil i počítač, bez internetu). Přihlas se
+- **Webové ovládání** na `http://alzak.local/` (mobil i počítač, bez internetu). Přihlas se
   přehrávacím nebo správcovským tokenem. Bez volby „Zapamatovat na tomto zařízení“ zůstane token
   jen do zavření karty, s ní v tomto prohlížeči do odhlášení. Stránka ukáže stav, hlasitost,
   ztlumení, verzi a volné místo, tlačítka hlášek po kategoriích, náhodný výběr a Stop. Se
   správcovským tokenem navíc nahrávání (poslech před nahráním, popisek, kategorie), změna ID,
   popisku a kategorie bez nového nahrání (tlačítko Upravit) a mazání. Soubory stránky jsou ve
   firmwaru komprimované (`curl` potřebuje `--compressed`); API funguje i bez nich.
-- **REST API v1** na `http://<adresa>/api/v1` (viz níže).
+- **REST API v1** na `http://alzak.local/api/v1` (viz níže).
 - **Konzole** v monitoru (115 200 Bd), nápověda příkazem `help`:
 
 | Příkaz | Co dělá |
 |---|---|
 | `secrets` | Název a heslo přístupového bodu a oba API tokeny (jen přes USB) |
-| `wifi` | Stav Wi-Fi, adresa, síla signálu, přístupový bod a servisní režim |
+| `wifi` | Stav Wi-Fi, IP a jméno `alzak.local`, síla signálu, přístupový bod a servisní režim |
 | `service` | Otevře přístupový bod na 10 minut |
 | `wifi-set <síť> [-p]` | Uloží Wi-Fi přes USB a restartuje; `-p` se zeptá na heslo a nezobrazí ho, bez `-p` je síť otevřená |
 | `wifi-forget yes` | Smaže údaje o Wi-Fi a restartuje |
@@ -121,7 +126,7 @@ hláška, `409` ztlumeno, hláška se používá nebo ID je obsazené, `415` nep
 údržba, `507` málo místa. ID musí odpovídat `^[a-z0-9_-]{1,48}$`.
 
 ```bash
-export ALZAK_URL='http://192.168.1.50/api/v1'
+export ALZAK_URL='http://alzak.local/api/v1'
 # Set ALZAK_TOKEN in the environment before running these commands.
 curl --fail-with-body -X PUT "$ALZAK_URL/sounds/tiket?category=office&title=A+m%C3%A1%C5%A1+na+to+tiket%3F" \
   -H "Authorization: Bearer $ALZAK_TOKEN" -H 'Content-Type: audio/mpeg' --data-binary @tiket.mp3
@@ -375,6 +380,8 @@ byla 65 548 B (4,2 %).
 | Doba do zvuku (plán 500 ms): `say` → první blok ve výstupu 10,0–11,5 ms (5×). S odpovědí HTTP 65 ms a obsahem DMA nejvýš 90 ms celkem do 170 ms | deska, časové značky | ✅ odhad shora, sluchem neměřeno (19. 12. 2026) |
 | Stop do ticha (plán 200 ms): příkaz → doznělý blok ve výstupu 17–34 ms (5×), s DMA nejvýš 90 ms tedy do 125 ms | deska, časové značky | ✅ odhad shora, sluchem neměřeno (19. 12. 2026) |
 | Výpadek Wi-Fi uprostřed hlášky simulovaný `wifi-drop`: hláška dohrála celá (3,1 s, 0 výpadků zvuku), Wi-Fi se sama připojila, `GET /` 200 bez restartu | deska | ✅ (19. 12. 2026) |
+| mDNS z Macu (sestavení s Bluetooth): `alzak.local` nalezen 17× ze 17 do 11 ms i po vypršení oznámení (první verze 5 s), `GET /` 200 přes IPv4 i IPv6, `POST /setup` z LAN 403 | deska | ✅ (22. 12. 2026) |
+| mDNS z telefonu, po skutečné změně IP a se dvěma Alzáky v síti | deska, člověk | ⏳ |
 | Skutečný výpadek (vypnutý router) uprostřed hlášky; nastavení Wi-Fi přes přístupový bod a stránku `/setup` z telefonu | deska, člověk | ⏳ |
 | Restart a nové nahrání firmwaru: Wi-Fi se připojí, hlasitost (`vol 70`) i 10 hlášek zůstanou | deska | ✅ (19. 12. 2026) |
 | Restart: ztlumení zůstane, ve ztlumení se nic nezařadí, po startu 0 přehraných klipů (`stats`) | deska | ✅ (19. 12. 2026) |

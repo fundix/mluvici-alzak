@@ -93,6 +93,9 @@ static int cmd_wifi(int argc, char **argv)
     network_get_status(&net);
     printf("wifi: %s, network \"%s\", ip %s, rssi %d dBm, reconnects %" PRIu32 "\n",
            wifi_state_name(net.wifi), net.ssid, net.ip[0] ? net.ip : "-", net.rssi, net.reconnects);
+    if (net.host[0]) {
+        printf("web: http://%s/\n", net.host);
+    }
     if (net.wifi == NETWORK_WIFI_RETRYING) {
         printf("next attempt in %" PRIu32 " ms\n", net.retry_in_ms);
     }

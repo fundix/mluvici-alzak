@@ -1,0 +1,4 @@
+# Pinned registry dependencies of the network component (owned by the integration owner).
+dependencies:
+  # mDNS responder for http://alzak.local/ (not part of ESP-IDF)
+  espressif/mdns: "==1.16.1"

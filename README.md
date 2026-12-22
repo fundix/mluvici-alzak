@@ -50,8 +50,8 @@ Vlastní nahrávky převede `scripts/convert_sounds.sh` do formátu, který Alz�
 - 3D modely (`models/`) a hlášky (`sounds/`): [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.cs),
   tedy s uvedením autora a jen nekomerčně. Hlášky jsou vytvořené v ElevenLabs.
 - Převzatý kód: dekodér minimp3 v `alzak-fw/components/audio/third_party/minimp3` (CC0).
-  ESP-IDF (Apache 2.0) a komponenty `joltwallet/littlefs` a `espressif/cjson`, které se stáhnou
-  při sestavení, mají vlastní licence.
+  ESP-IDF (Apache 2.0) a komponenty `joltwallet/littlefs`, `espressif/cjson` a `espressif/mdns`,
+  které se stáhnou při sestavení, mají vlastní licence.
 
 ## In English
 

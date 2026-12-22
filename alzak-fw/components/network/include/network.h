@@ -42,6 +42,7 @@ typedef struct {
     bool ap_active;
     char ap_ssid[33];
     uint32_t service_remaining_s; /* 0 when service mode is off */
+    char host[72];               /* mDNS name "alzak.local", "" when not connected */
 } network_status_t;
 
 /** Starts Wi-Fi as described above. Needs storage_init(). Does not block. */

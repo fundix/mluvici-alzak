@@ -59,6 +59,7 @@ static char s_ap_ssid[33];
 /* Set up by network_start(), afterwards owned by the network task. */
 static QueueHandle_t s_queue;
 static esp_netif_t *s_ap_netif;
+static esp_netif_t *s_sta_netif;
 static wifi_mode_t s_mode = WIFI_MODE_NULL;
 static bool s_wifi_running;
 static bool s_ap_ready; /* s_ap_cfg holds the stored access point password */
@@ -326,6 +327,9 @@ static void network_task(void *arg)
 
         if (have) {
             log_command(&cmd, &snapshot);
+            if (cmd.type == CMD_GOT_IP) {
+                network_priv_mdns_connected(s_sta_netif);
+            }
         }
         perform(act, &snapshot, now);
     }
@@ -347,8 +351,8 @@ esp_err_t network_start(void)
     s_queue = xQueueCreate(NETWORK_QUEUE_LEN, sizeof(cmd_t));
     ESP_RETURN_ON_FALSE(s_queue != NULL, ESP_ERR_NO_MEM, TAG, "queue");
     s_ap_netif = esp_netif_create_default_wifi_ap();
-    esp_netif_t *sta_netif = esp_netif_create_default_wifi_sta();
-    ESP_RETURN_ON_FALSE(s_ap_netif != NULL && sta_netif != NULL, ESP_FAIL, TAG, "netif");
+    s_sta_netif = esp_netif_create_default_wifi_sta();
+    ESP_RETURN_ON_FALSE(s_ap_netif != NULL && s_sta_netif != NULL, ESP_FAIL, TAG, "netif");
 
     wifi_init_config_t init_cfg = WIFI_INIT_CONFIG_DEFAULT();
     ESP_RETURN_ON_ERROR(esp_wifi_init(&init_cfg), TAG, "Wi-Fi init");
@@ -371,7 +375,12 @@ esp_err_t network_start(void)
     for (size_t i = 0; i < sizeof(hostname); i++) {
         hostname[i] = (char)tolower((unsigned char)ap_ssid[i]); /* "alzak-xxxx" in DHCP leases */
     }
-    esp_netif_set_hostname(sta_netif, hostname);
+    esp_netif_set_hostname(s_sta_netif, hostname);
+    /* Before the radio starts: the responder follows the station's own IP events. */
+    err = network_priv_mdns_start(ap_ssid);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "mDNS unavailable (%s): use the IP address", esp_err_to_name(err));
+    }
     taskENTER_CRITICAL(&s_lock);
     memcpy(s_ap_ssid, ap_ssid, sizeof(s_ap_ssid));
     taskEXIT_CRITICAL(&s_lock);
@@ -435,6 +444,7 @@ void network_get_status(network_status_t *out)
     if (out->wifi == NETWORK_WIFI_CONNECTED && ip != 0) {
         esp_ip4_addr_t addr = {.addr = ip};
         snprintf(out->ip, sizeof(out->ip), IPSTR, IP2STR(&addr));
+        network_priv_mdns_host(out->host, sizeof(out->host));
         wifi_ap_record_t record;
         if (esp_wifi_sta_get_ap_info(&record) == ESP_OK) {
             out->rssi = record.rssi;

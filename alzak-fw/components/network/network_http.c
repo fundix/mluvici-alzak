@@ -124,8 +124,8 @@ static void format_state(const network_status_t *st, page_buf_t *buf)
         break;
     case NETWORK_WIFI_CONNECTED:
         snprintf(buf->line, sizeof(buf->line),
-                 "<p>Připojeno k síti „%s“, adresa <b>%s</b>, signál %d dBm.</p>", buf->ssid, st->ip,
-                 st->rssi);
+                 "<p>Připojeno k síti „%s“, adresa <b>%s</b>%s<b>%s</b>, signál %d dBm.</p>", buf->ssid,
+                 st->ip, st->host[0] != '\0' ? " nebo " : "", st->host, st->rssi);
         break;
     case NETWORK_WIFI_RETRYING:
     default:
